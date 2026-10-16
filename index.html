@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindSeeker Ultra: Camuflagem Extrema</title>
+    <style>
+        :root {
+            --primary: #2980b9;
+            --secondary: #1a252f;
+            --background: #0f172a;
+            --surface: #1e293b;
+            --text: #f8fafc;
+            --board-bg: #1e40af; /* Fundo azul cirúrgico */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            color: #38bdf8;
+            margin-bottom: 5px;
+            font-size: 2.2rem;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Área de Busca com Azul Intenso */
+        .game-board {
+            flex: 2;
+            background-color: var(--board-bg);
+            height: 600px;
+            position: relative;
+            border-radius: 12px;
+            border: 3px solid #3b82f6;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            cursor: crosshair;
+        }
+
+        /* Painel Lateral */
+        .panel {
+            flex: 1;
+            background-color: var(--surface);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            border: 1px solid #334155;
+        }
+
+        .clues-box h3 {
+            color: #38bdf8;
+            margin-top: 0;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+        }
+
+        .clue-item {
+            background: #0f172a;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            border-left: 4px solid #3b82f6;
+            color: #cbd5e1;
+        }
+
+        .clue-item.found {
+            border-left-color: #10b981;
+            text-decoration: line-through;
+            opacity: 0.4;
+        }
+
+        /* OBJETOS QUASE INVISÍVEIS (CAMUFLAGEM RADICAL) */
+        .hidden-object {
+            position: absolute;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            opacity: 0.04; /* Nível hardcore de invisibilidade */
+            z-index: 5;
+        }
+
+        /* Revela ligeiramente ao passar o mouse com extrema precisão */
+        .hidden-object:hover {
+            transform: scale(1.4);
+            opacity: 0.25;
+        }
+
+        /* Elementos de Cenário em Massa (250 itens) */
+        .deco {
+            position: absolute;
+            font-size: 22px;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Feedback Visual */
+        .status-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-box {
+            flex: 1;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 12px;
+            background: #1e3a8a;
+            color: white;
+            border-radius: 6px;
+        }
+
+        .lives-box {
+            flex: 1;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 12px;
+            background: #991b1b;
+            color: white;
+            border-radius: 6px;
+        }
+
+        .btn-restart {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        .btn-restart:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* Telas de Fim de Jogo */
+        .overlay-screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            color: white;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 10;
+        }
+
+        #victoryScreen { background: rgba(16, 185, 129, 0.95); }
+        #gameOverScreen { background: rgba(239, 68, 68, 0.95); }
+        
+        .overlay-screen h2 { font-size: 2.5rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MindSeeker Ultra: Camuflagem Extrema</h1>
+        <p>Atenção: Os objetos estão quase 100% invisíveis contra o fundo azul. Use as pistas geométricas e evite cliques errados!</p>
+    </header>
+
+    <div class="container">
+        <!-- Tabuleiro do Jogo -->
+        <div class="game-board" id="gameBoard">
+            <!-- Vitória -->
+            <div class="overlay-screen" id="victoryScreen">
+                <h2>Mente Suprema! 🧠</h2>
+                <p>Sua percepção visual e lógica quebraram o algoritmo de invisibilidade.</p>
+                <button class="btn-restart" onclick="initGame()">Próxima Missão Aleatória</button>
+            </div>
+            <!-- Derrota -->
+            <div class="overlay-screen" id="gameOverScreen">
+                <h2>Dispositivo Bloqueado ❌</h2>
+                <p>Você realizou muitos cliques incorretos às cegas e perdeu o rastreamento.</p>
+                <button class="btn-restart" onclick="initGame()">Tentar Novamente</button>
+            </div>
+        </div>
+
+        <!-- Painel de Controle -->
+        <div class="panel">
+            <div class="status-container">
+                <div class="status-box">Itens: <span id="count">0</span> / 4</div>
+                <div class="lives-box">Tentativas: <span id="lives">6</span></div>
+            </div>
+
+            <div class="clues-box">
+                <h3>Análise Logística de Coordenadas</h3>
+                <div id="cluesContainer"></div>
+            </div>
+
+            <button class="btn-restart" onclick="initGame()">Regerar Matriz e Itens</button>
+        </div>
+    </div>
+
+    <script>
+        const itemPool = [
+            { emoji: '🔑', name: 'Chave Secundária' }, { emoji: '💎', name: 'Gema Oculta' }, { emoji: '📜', name: 'Manuscrito' },
+            { emoji: '🔮', name: 'Orbe de Vidro' }, { emoji: '👑', name: 'Insígnia Imperial' }, { emoji: '🏺', name: 'Relíquia' },
+            { emoji: '🛡️', name: 'Malha de Aço' }, { emoji: '🧭', name: 'Astrolábio' }, { emoji: '🧪', name: 'Reagente Químico' },
+            { emoji: '⚙️', name: 'Engrenagem Cega' }, { emoji: '💡', name: 'Filamento' }, { emoji: '📐', name: 'Esquadro Antigo' }
+        ];
+
+        const decorations = ['🔹', '🌀', '🌌', '⚡', '🌟', '❄️', '💧', '☄️', '🪐', '◽', '🎵', '🏹', '👁️', '🕸️', '🍀'];
+
+        let currentTargets = [];
+        let foundCount = 0;
+        let lives = 6;
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            const board = document.getElementById('gameBoard');
+            const cluesContainer = document.getElementById('cluesContainer');
+            
+            document.getElementById('victoryScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            
+            foundCount = 0;
+            lives = 6;
+            document.getElementById('count').innerText = foundCount;
+            document.getElementById('lives').innerText = lives;
+
+            // Limpeza completa do mapa
+            document.querySelectorAll('.hidden-object, .deco').forEach(el => el.remove());
+
+            // Seleciona 4 itens aleatórios do pool
+            const shuffledPool = shuffle([...itemPool]);
+            currentTargets = [];
+
+            // Definição de zonas ultra restritas para forçar o cruzamento analítico das coordenadas
+            const coordinateZones = [
+                { clue: (n, e) => `O item [ ${e} ${n} ] está na zona Alfa: Extremo Superior Esquerdo (X entre 5% e 25%, Y entre 5% e 30%).`, minX: 5, maxX: 25, minY: 5, maxY: 30 },
+                { clue: (n, e) => `O item [ ${e} ${n} ] está na zona Beta: Faixa Central Superior Direita (X entre 55% e 85%, Y entre 8% e 35%).`, minX: 55, maxX: 85, minY: 8, maxY: 35 },
+                { clue: (n, e) => `O item [ ${e} ${n} ] está na zona Gama: Faixa Inferior Esquerda Interna (X entre 20% e 48%, Y entre 60% e 88%).`, minX: 20, maxX: 48, minY: 60, maxY: 88 },
+                { clue: (n, e) => `O item [ ${e} ${n} ] está na zona Delta: Margem Extrema Lateral Direita Baixa (X entre 80% e 94%, Y entre 55% e 85%).`, minX: 80, maxX: 94, minY: 55, maxY: 85 }
+            ];
+
+            // 1. Gerar e posicionar itens reais
+            for(let i = 0; i < 4; i++) {
+                const item = shuffledPool[i];
+                const zone = coordinateZones[i];
+                
+                const rx = Math.floor(Math.random() * (zone.maxX - zone.minX + 1)) + zone.minX;
+                const ry = Math.floor(Math.random() * (zone.maxY - zone.minY + 1)) + zone.minY;
+
+                currentTargets.push({
+                    id: `target-${i}`,
+                    emoji: item.emoji,
+                    name: item.name,
+                    x: rx,
+                    y: ry,
+                    clueText: zone.clue(item.name, item.emoji)
+                });
+            }
+
+            // 2. Renderizar itens reais camuflados
+            currentTargets.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'hidden-object';
+                el.id = item.id;
+                el.title = item.name;
+                el.textContent = item.emoji;
+                el.style.left = `${item.x}%`;
+                el.style.top = `${item.y}%`;
+                el.style.opacity = '0.06';
+                el.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    handleTargetClick(item.id);
+                });
+                board.appendChild(el);
+            });
+
+            // 3. Gerar distrações visuais em grande volume
+            for (let i = 0; i < 35; i++) {
+                const deco = document.createElement('div');
+                deco.className = 'deco';
+                deco.textContent = decorations[Math.floor(Math.random() * decorations.length)];
+                deco.style.left = `${Math.random() * 90}%`;
+                deco.style.top = `${Math.random() * 90}%`;
+                deco.style.opacity = `${(Math.random() * 0.12 + 0.05).toFixed(2)}`;
+                board.appendChild(deco);
+            }
+
+            // 4. Atualizar pistas lógicas
+            cluesContainer.innerHTML = '';
+            currentTargets.forEach(item => {
+                const clueEl = document.createElement('div');
+                clueEl.className = 'clue-item';
+                clueEl.id = `clue-${item.id}`;
+                clueEl.textContent = item.clueText;
+                cluesContainer.appendChild(clueEl);
+            });
+
+            board.onclick = (event) => {
+                if (event.target === board || event.target.classList.contains('deco')) {
+                    if (lives > 0) {
+                        lives -= 1;
+                        document.getElementById('lives').textContent = lives;
+                    }
+
+                    if (lives <= 0) {
+                        document.getElementById('gameOverScreen').style.display = 'flex';
+                    }
+                }
+            };
+        }
+
+        function handleTargetClick(targetId) {
+            const target = currentTargets.find(item => item.id === targetId);
+            if (!target) return;
+
+            const targetNode = document.getElementById(targetId);
+            const clueNode = document.getElementById(`clue-${targetId}`);
+
+            if (!targetNode || !clueNode || targetNode.dataset.found === 'true') return;
+
+            targetNode.dataset.found = 'true';
+            targetNode.style.opacity = '1';
+            targetNode.style.transform = 'scale(1.15)';
+            targetNode.style.filter = 'drop-shadow(0 0 12px rgba(16, 185, 129, 0.9))';
+            clueNode.classList.add('found');
+
+            foundCount += 1;
+            document.getElementById('count').textContent = foundCount;
+
+            if (foundCount === currentTargets.length) {
+                document.getElementById('victoryScreen').style.display = 'flex';
+            }
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
